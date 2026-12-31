@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Math Score Predictor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --success-border: #10b981;
+      --error-bg: rgba(239, 68, 68, 0.14);
+      --error-border: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #1e293b 0%, var(--bg) 60%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+
+    .header {
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .actions {
+      margin-top: 24px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover {
+      background: var(--accent-hover);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .alert {
+      margin-top: 24px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1px solid;
+    }
+
+    .alert-error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+    }
+
+    .alert-error h2 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: #fecaca;
+    }
+
+    .alert-error ul {
+      margin: 0;
+      padding-left: 18px;
+      color: #fee2e2;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .result-card {
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 12px;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .result-label {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #a7f3d0;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .result-value {
+      font-size: 36px;
+      font-weight: 800;
+      color: #ecfdf5;
+      line-height: 1.1;
+    }
+
+    .result-meta {
+      font-size: 13px;
+      color: #d1fae5;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <span class="badge">RandomForestRegressor • model.pkl</span>
+      <h1>Student Math Score Predictor</h1>
+      <p class="subtitle">Enter the student's reading score, writing score, and background details to predict their math score (0–100).</p>
+    </header>
+
+    <form method="POST" action="/" novalidate>
+      <div class="grid">
+        <div class="field">
+          <label for="reading_score">Reading Score (0–100)</label>
+          <input id="reading_score" name="reading_score" type="text" value="{{ form_data.reading_score }}" placeholder="e.g. 72" />
+        </div>
+
+        <div class="field">
+          <label for="writing_score">Writing Score (0–100)</label>
+          <input id="writing_score" name="writing_score" type="text" value="{{ form_data.writing_score }}" placeholder="e.g. 74" />
+        </div>
+
+        <div class="field">
+          <label for="gender">Gender</label>
+          <select id="gender" name="gender">
+            {% for opt in gender_options %}
+            <option value="{{ opt }}" {% if form_data.gender == opt %}selected{% endif %}>{{ opt | title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="race_ethnicity">Race / Ethnicity</label>
+          <select id="race_ethnicity" name="race_ethnicity">
+            {% for opt in race_options %}
+            <option value="{{ opt }}" {% if form_data.race_ethnicity == opt %}selected{% endif %}>{{ opt | title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field full">
+          <label for="parental_education">Parental Level of Education</label>
+          <select id="parental_education" name="parental_education">
+            {% for opt in education_options %}
+            <option value="{{ opt }}" {% if form_data.parental_education == opt %}selected{% endif %}>{{ opt | title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="lunch">Lunch Type</label>
+          <select id="lunch" name="lunch">
+            {% for opt in lunch_options %}
+            <option value="{{ opt }}" {% if form_data.lunch == opt %}selected{% endif %}>{{ opt | title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="test_prep">Test Preparation Course</label>
+          <select id="test_prep" name="test_prep">
+            {% for opt in test_prep_options %}
+            <option value="{{ opt }}" {% if form_data.test_prep == opt %}selected{% endif %}>{{ opt | title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit">Predict</button>
+      </div>
+    </form>
+
+    {% if errors %}
+    <section class="alert alert-error" role="alert">
+      <h2>Please fix the following input issue{{ 's' if errors|length > 1 else '' }}:</h2>
+      <ul>
+        {% for err in errors %}
+        <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if prediction is not none %}
+    <section class="result-card" aria-live="polite">
+      <div>
+        <div class="result-label">Predicted Math Score</div>
+        <div class="result-value">{{ "%.2f"|format(prediction) }} <span style="font-size: 18px; font-weight: 600;">/ 100</span></div>
+      </div>
+      <div class="result-meta">
+        Reading: <strong>{{ form_data.reading_score }}</strong> &bull;
+        Writing: <strong>{{ form_data.writing_score }}</strong> &bull;
+        Prep: <strong>{{ form_data.test_prep }}</strong>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>
