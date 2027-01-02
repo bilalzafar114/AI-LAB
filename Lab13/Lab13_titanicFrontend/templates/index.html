@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Titanic Survival Predictor · Random Forest</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Titanic Survival Predictor</h1>
+        <p class="subtitle">Single-page Flask interface for <code>modelRandomForest.pkl</code> (10 required passenger features)</p>
+      </div>
+      <span class="badge">RandomForestClassifier · 100 Trees</span>
+    </header>
+
+    <div class="preset-bar">
+      <span class="preset-label">Load Demo Input:</span>
+      <button type="button" class="btn-preset" data-preset="valid_survived">
+        Valid Demo 1 (1st Class Female · Survived)
+      </button>
+      <button type="button" class="btn-preset" data-preset="valid_not_survived">
+        Valid Demo 2 (3rd Class Male · Did Not Survive)
+      </button>
+      <button type="button" class="btn-preset danger" data-preset="invalid_missing">
+        Invalid / Missing Demo (Validation Errors)
+      </button>
+    </div>
+
+    <div class="layout">
+      <section class="card">
+        <h2>Passenger Features</h2>
+        <form id="predict-form" method="POST" action="/" novalidate>
+          <div class="grid">
+            <div class="field">
+              <label for="PassengerId">PassengerId *</label>
+              <input id="PassengerId" name="PassengerId" type="text" placeholder="e.g. 2"
+                value="{{ form_data.get('PassengerId', '') }}"
+                class="{{ 'invalid' if 'PassengerId' in errors else '' }}" />
+              <span class="hint">Positive integer (&ge; 1)</span>
+              <span class="field-error">{{ errors.get('PassengerId', '') }}</span>
+            </div>
+
+            <div class="field">
+              <label for="Pclass">Pclass (Ticket Class) *</label>
+              <input id="Pclass" name="Pclass" type="text" list="pclass-list" placeholder="1, 2, or 3"
+                value="{{ form_data.get('Pclass', '') }}"
+                class="{{ 'invalid' if 'Pclass' in errors else '' }}" />
+              <datalist id="pclass-list">
+                <option value="1">1st Class</option>
+                <option value="2">2nd Class</option>
+                <option value="3">3rd Class</option>
+              </datalist>
+              <span class="hint">1 = Upper, 2 = Middle, 3 = Lower</span>
+              <span class="field-error">{{ errors.get('Pclass', '') }}</span>
+            </div>
+
+            <div class="field">
+              <label for="Sex">Sex *</label>
+              <input id="Sex" name="Sex" type="text" list="sex-list" placeholder="female or male"
+                value="{{ form_data.get('Sex', '') }}"
+                class="{{ 'invalid' if 'Sex' in errors else '' }}" />
+              <datalist id="sex-list">
+                <option value="female"></option>
+                <option value="male"></option>
+              </datalist>
+              <span class="hint">female or male</span>
+              <span class="field-error">{{ errors.get('Sex', '') }}</span>
+            </div>
+
+            <div class="field">
+              <label for="Age">Age *</label>
+              <input id="Age" name="Age" type="text" placeholder="e.g. 38"
+                value="{{ form_data.get('Age', '') }}"
+                class="{{ 'invalid' if 'Age' in errors else '' }}" />
+              <span class="hint">0 to 120 (truncated to int64)</span>
+              <span class="field-error">{{ errors.get('Age', '') }}</span>
+            </div>
+
+            <div class="field">
+              <label for="SibSp">SibSp (Siblings / Spouses) *</label>
+              <input id="SibSp" name="SibSp" type="text" placeholder="e.g. 1"
+                value="{{ form_data.get('SibSp', '') }}"
+                class="{{ 'invalid' if 'SibSp' in errors else '' }}" />
+              <span class="hint">Whole number 0–20</span>
+              <span class="field-error">{{ errors.get('SibSp', '') }}</span>
+            </div>
+
+            <div class="field">
+              <label for="Parch">Parch (Parents / Children) *</label>
+              <input id="Parch" name="Parch" type="text" placeholder="e.g. 0"
+                value="{{ form_data.get('Parch', '') }}"
+                class="{{ 'invalid' if 'Parch' in errors else '' }}" />
+              <span class="hint">Whole number 0–20</span>
+              <span class="field-error">{{ errors.get('Parch', '') }}</span>
+            </div>
+
+            <div class="field">
+              <label for="Ticket">Ticket *</label>
+              <input id="Ticket" name="Ticket" type="text" list="ticket-list" placeholder="e.g. PC 17599"
+                value="{{ form_data.get('Ticket', '') }}"
+                class="{{ 'invalid' if 'Ticket' in errors else '' }}" />
+              <datalist id="ticket-list">
+                {% for t in ticket_samples %}
+                <option value="{{ t }}"></option>
+                {% endfor %}
+              </datalist>
+              <span class="hint">Ticket string (e.g. PC 17599) or code</span>
+              <span class="field-error">{{ errors.get('Ticket', '') }}</span>
+            </div>
+
+            <div class="field">
+              <label for="Fare">Fare *</label>
+              <input id="Fare" name="Fare" type="text" placeholder="e.g. 71.2833"
+                value="{{ form_data.get('Fare', '') }}"
+                class="{{ 'invalid' if 'Fare' in errors else '' }}" />
+              <span class="hint">0 to 10000 (truncated to int64)</span>
+              <span class="field-error">{{ errors.get('Fare', '') }}</span>
+            </div>
+
+            <div class="field">
+              <label for="Cabin">Cabin *</label>
+              <input id="Cabin" name="Cabin" type="text" list="cabin-list" placeholder="e.g. C85 or B96 B98"
+                value="{{ form_data.get('Cabin', '') }}"
+                class="{{ 'invalid' if 'Cabin' in errors else '' }}" />
+              <datalist id="cabin-list">
+                {% for c in cabin_samples %}
+                <option value="{{ c }}"></option>
+                {% endfor %}
+              </datalist>
+              <span class="hint">Cabin code (dataset mode: B96 B98)</span>
+              <span class="field-error">{{ errors.get('Cabin', '') }}</span>
+            </div>
+
+            <div class="field">
+              <label for="Embarked">Embarked *</label>
+              <input id="Embarked" name="Embarked" type="text" list="embarked-list" placeholder="C, Q, or S"
+                value="{{ form_data.get('Embarked', '') }}"
+                class="{{ 'invalid' if 'Embarked' in errors else '' }}" />
+              <datalist id="embarked-list">
+                <option value="C">Cherbourg</option>
+                <option value="Q">Queenstown</option>
+                <option value="S">Southampton</option>
+              </datalist>
+              <span class="hint">C = Cherbourg, Q = Queenstown, S = Southampton</span>
+              <span class="field-error">{{ errors.get('Embarked', '') }}</span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Predict Survival</button>
+            <button type="button" id="clear-form-btn" class="btn-secondary">Clear</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="card">
+        <h2>Prediction Result</h2>
+
+        {% if errors %}
+          <div class="alert alert-err" role="alert">
+            <strong>Validation Failed ({{ errors|length }} issue{{ 's' if errors|length != 1 else '' }})</strong>
+            <ul class="err-list">
+              {% for field, msg in errors.items() %}
+              <li><strong>{{ field }}:</strong> {{ msg }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% elif result %}
+          <div class="alert {{ 'alert-ok' if result.survived == 1 else 'alert-warn' }}">
+            <div class="outcome-subtitle">Model Output (Class {{ result.survived }})</div>
+            <div class="outcome-title">{{ result.label }}</div>
+
+            <div class="bar-wrap">
+              <div class="bar-labels">
+                <span>Survival Probability</span>
+                <strong>{{ result.probability_survived }}%</strong>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill {{ '' if result.survived == 1 else 'low' }}"
+                     style="width: {{ result.probability_survived }}%;"></div>
+              </div>
+            </div>
+
+            <div class="outcome-subtitle">
+              Did Not Survive: {{ result.probability_not_survived }}% &middot;
+              Survived: {{ result.probability_survived }}%
+            </div>
+          </div>
+
+          {% if notes %}
+            <div class="alert alert-warn notes-alert">
+              {% for note in notes %}
+              <div>{{ note }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <h3 class="section-subtitle">Preprocessed Feature Vector</h3>
+          <table>
+            <thead>
+              <tr><th>Feature</th><th>Encoded Value</th></tr>
+            </thead>
+            <tbody>
+              {% for k, v in result.encoded_features.items() %}
+              <tr><td>{{ k }}</td><td><code>{{ v }}</code></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="empty-state">
+            Enter all 10 passenger features on the left or click one of the demo preset buttons above, then press
+            <strong>Predict Survival</strong> to run <code>modelRandomForest.pkl</code>.
+          </p>
+        {% endif %}
+      </aside>
+    </div>
+  </div>
+
+  <script id="presets-data" type="application/json">{{ presets_json | tojson }}</script>
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</body>
+</html>
